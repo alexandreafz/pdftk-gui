@@ -12,10 +12,12 @@ Abra um ou mais PDFs, veja as páginas em miniatura e:
   - faça cartazes gigantes: amplie as páginas e divida-as em folhas para
     imprimir e colar, com sobreposição, marcas de corte e guia de montagem
   - aplique OCR (ocrmypdf + tesseract) para tornar o texto pesquisável
+  - remova a senha de PDFs protegidos (qpdf), sabendo a senha
 
 Dependências: pdftk, pdftoppm (poppler-utils), python3-pyqt6
 Opcional para cartazes: python3-pikepdf; pdfcrop (texlive-extra-utils) para cortar margens
 Opcional para OCR: ocrmypdf, tesseract-ocr-por (e outros idiomas), unpaper
+Opcional para remover senha: qpdf
 """
 import os
 import re
@@ -29,7 +31,7 @@ import threading
 from PyQt6.QtCore import QObject, QProcess, QSize, Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QDesktopServices, QFontDatabase, QIcon, QImage, QKeySequence, QPixmap, QTransform
 from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog,
-                             QDialogButtonBox, QDoubleSpinBox, QGroupBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel,
+                             QDialogButtonBox, QDoubleSpinBox, QGroupBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
                              QListView, QListWidget, QListWidgetItem, QMainWindow, QMessageBox,
                              QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QSizePolicy, QSpinBox, QStyle,
                              QStyledItemDelegate, QStyleOptionViewItem, QTextBrowser, QVBoxLayout)
@@ -77,12 +79,14 @@ HELP_HTML = """
 <li><b>Ferramentas → OCR</b> (Ctrl+Shift+O): torna o texto de páginas digitalizadas pesquisável.</li>
 <li><b>Ferramentas → Cartaz gigante</b> (Ctrl+Shift+T): amplia as páginas e divide em folhas para
 imprimir e colar, com sobreposição, marcas de corte e guia de montagem.</li>
+<li><b>Ferramentas → Remover senha de PDF</b>: salva uma cópia sem senha de um PDF protegido (você precisa saber a senha).</li>
 <li>Ctrl+Z / Ctrl+Shift+Z desfazem e refazem. O arquivo original só muda se você salvar por cima dele.</li>
 </ul>
 <h3>Dependências</h3>
 <p><b>Obrigatórias:</b> pdftk, pdftoppm (poppler-utils), python3-pyqt6.<br>
 <b>Cartaz:</b> python3-pikepdf; pdfcrop (texlive-extra-utils) para cortar margens.<br>
-<b>OCR:</b> ocrmypdf, tesseract-ocr-por (e outros idiomas), unpaper.</p>
+<b>OCR:</b> ocrmypdf, tesseract-ocr-por (e outros idiomas), unpaper.<br>
+<b>Remover senha:</b> qpdf.</p>
 """
 
 THUMB = 160                 # lado maior da miniatura, em pixels
@@ -1011,6 +1015,8 @@ class MainWindow(QMainWindow):
         self.a_tile = A("&Cartaz gigante (ladrilhar)…", ["view-grid", "view-split-left-right", "transform-scale"],
                         self.cmd_tile, "Ctrl+Shift+T",
                         "Ampliar as páginas e dividi-las em folhas para imprimir e colar")
+        self.a_decrypt = A("Remover &senha de PDF…", ["document-decrypt", "dialog-password", "unlock"],
+                           self.cmd_decrypt, None, "Salvar uma cópia sem senha de um PDF protegido (qpdf)")
 
         mb = self.menuBar()
         m = mb.addMenu("&Arquivo")
@@ -1032,7 +1038,7 @@ class MainWindow(QMainWindow):
         m.addSeparator()
         m.addActions([self.a_left, self.a_right, self.a_first, self.a_last, self.a_reverse])
         m = mb.addMenu("&Ferramentas")
-        m.addActions([self.a_ocr, self.a_tile])
+        m.addActions([self.a_ocr, self.a_tile, self.a_decrypt])
         m = mb.addMenu("A&juda")
         m.addAction(A("&Ajuda", ["help-contents"], self.cmd_help, SK.HelpContents))
         m.addAction(A("Página do &projeto", ["internet-web-browser", "applications-internet"],
@@ -1570,6 +1576,78 @@ class MainWindow(QMainWindow):
                 "Texto (*.txt);;Todos os arquivos (*)")
             if out:
                 shutil.copy(txt, out)
+
+
+    # ------------------------------------------------------------- senha
+    def _ask_password(self, prompt):
+        """Pede a senha mostrando quantos caracteres já foram digitados."""
+        dlg = QDialog(self)
+        dlg.setWindowTitle("Remover senha")
+        lay = QVBoxLayout(dlg)
+        lay.addWidget(QLabel(prompt))
+        edit = QLineEdit()
+        edit.setEchoMode(QLineEdit.EchoMode.Password)
+        lay.addWidget(edit)
+        count = QLabel("0 caracteres")
+        count.setEnabled(False)          # texto mais discreto
+        lay.addWidget(count)
+        edit.textChanged.connect(
+            lambda t: count.setText(f"{len(t)} caractere" + ("" if len(t) == 1 else "s")))
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        bb.accepted.connect(dlg.accept)
+        bb.rejected.connect(dlg.reject)
+        lay.addWidget(bb)
+        dlg.setMinimumWidth(320)
+        return edit.text() if dlg.exec() == QDialog.DialogCode.Accepted else None
+
+    def cmd_decrypt(self):
+        if not shutil.which("qpdf"):
+            QMessageBox.critical(self, "Remover senha", "O qpdf não está instalado.\n\n"
+                                 "Instale com: sudo apt install qpdf")
+            return
+        src, _ = QFileDialog.getOpenFileName(self, "PDF protegido por senha", self._start_dir(), PDF_FILTER)
+        if not src:
+            return
+        name = os.path.basename(src)
+        # --is-encrypted: 0 = criptografado, 2 = sem criptografia
+        if subprocess.run(["qpdf", "--is-encrypted", src], capture_output=True).returncode == 2:
+            QMessageBox.information(self, "Remover senha", f"{name} não está protegido por senha.")
+            return
+        prompt = f"Senha de {name}:"
+        while True:
+            pw = self._ask_password(prompt)
+            if pw is None:
+                return
+            # a senha vai pela entrada padrão, para não aparecer na lista de processos
+            r = subprocess.run(["qpdf", "--requires-password", "--password-file=-", src],
+                               input=pw, capture_output=True, text=True)
+            if r.returncode != 0:      # 0 = senha necessária e incorreta; 3 = a informada abre o arquivo
+                break
+            prompt = f"Senha incorreta. Tente novamente.\n\nSenha de {name}:"
+        out, _ = QFileDialog.getSaveFileName(
+            self, "Salvar PDF sem senha",
+            os.path.join(os.path.dirname(src), os.path.splitext(name)[0] + "_sem_senha.pdf"), PDF_FILTER)
+        if not out:
+            return
+        if not out.lower().endswith(".pdf"):
+            out += ".pdf"
+        if os.path.abspath(out) == os.path.abspath(src):
+            QMessageBox.warning(self, "Remover senha", "Escolha um nome diferente do arquivo original.")
+            return
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        r = subprocess.run(["qpdf", "--decrypt", "--password-file=-", src, out],
+                           input=pw, capture_output=True, text=True)
+        QApplication.restoreOverrideCursor()
+        if r.returncode not in (0, 3):     # 3 = concluído com avisos
+            QMessageBox.critical(self, "Remover senha",
+                                 f"Não foi possível remover a senha:\n\n{(r.stderr or r.stdout).strip()}")
+            return
+        if QMessageBox.question(self, "Remover senha", f"PDF sem senha salvo em:\n{out}\n\nAbrir agora?") \
+                == QMessageBox.StandardButton.Yes and self._confirm_discard():
+            self._reset()
+            self.add_files([out])
+        else:
+            self.statusBar().showMessage(f"PDF sem senha salvo em {out}", 8000)
 
 
 def main():
