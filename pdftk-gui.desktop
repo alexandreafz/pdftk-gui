@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=PDFtk GUI
+GenericName=PDF page editor
+GenericName[pt_BR]=Editor de páginas de PDF
+Comment=Rotate, remove, reorder, merge and split PDF pages, apply OCR and make posters
+Comment[pt_BR]=Girar, remover, reordenar, mesclar e dividir páginas, aplicar OCR e montar cartazes em PDFs
+Exec=pdftk-gui %F
+Icon=pdftk-gui
+Terminal=false
+MimeType=application/pdf;
+Categories=Office;Viewer;Qt;
+Keywords=pdf;pdftk;ocr;rotate;merge;split;poster;rotacionar;mesclar;dividir;páginas;cartaz;
+StartupWMClass=pdftk-gui
