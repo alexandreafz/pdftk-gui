@@ -24,7 +24,7 @@ every page as a thumbnail and:
 
 Every change can be undone (Ctrl+Z); the original file only changes if you save over it.
 
-<img src="docs/screenshot.png" alt="PDFtk GUI window with page thumbnails" width="800">
+<img src="docs/screenshot-en.png" alt="PDFtk GUI window with page thumbnails" width="800">
 
 ### 📥 Download (no building needed)
 
@@ -66,8 +66,10 @@ Requires Python 3 with PyQt6, pdftk and poppler-utils.
 | OCR / giant poster | Ctrl+Shift+O / Ctrl+Shift+T |
 | Undo / redo | Ctrl+Z / Ctrl+Shift+Z |
 
-The **Help** menu has a quick guide, the license and *About*. The interface is in Brazilian
-Portuguese.
+The **Help** menu has a quick guide, the license and *About*.
+
+The interface is in English or Brazilian Portuguese, following the system language (force one with
+`PDFTK_GUI_IDIOMA=en` or `PDFTK_GUI_IDIOMA=pt`).
 
 ### ☕ Support the project
 
@@ -102,7 +104,7 @@ página em miniatura e:
 
 Toda mudança pode ser desfeita (Ctrl+Z); o arquivo original só muda se você salvar por cima dele.
 
-<img src="docs/screenshot.png" alt="Janela do PDFtk GUI com as miniaturas das páginas" width="800">
+<img src="docs/screenshot-pt.png" alt="Janela do PDFtk GUI com as miniaturas das páginas" width="800">
 
 ### 📥 Baixar (sem compilar)
 
@@ -145,6 +147,9 @@ Requer Python 3 com PyQt6, pdftk e poppler-utils.
 | Desfazer / refazer | Ctrl+Z / Ctrl+Shift+Z |
 
 O menu **Ajuda** tem um guia rápido, a licença e o *Sobre*.
+
+A interface está em português do Brasil ou inglês, seguindo o idioma do sistema (force um deles com
+`PDFTK_GUI_IDIOMA=pt` ou `PDFTK_GUI_IDIOMA=en`).
 
 ### ☕ Apoie o projeto
 
