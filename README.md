@@ -32,7 +32,7 @@ It is a single Python script. Install the dependencies (Debian/Ubuntu):
 
 ```sh
 sudo apt install pdftk poppler-utils python3-pyqt6
-# optional — posters: python3-pikepdf texlive-extra-utils
+# optional — posters: python3-pikepdf (texlive-extra-utils too, to crop blank margins)
 # optional — OCR:     ocrmypdf tesseract-ocr-eng tesseract-ocr-por unpaper
 # optional — remove password: qpdf
 ```
@@ -112,7 +112,7 @@ Toda mudança pode ser desfeita (Ctrl+Z); o arquivo original só muda se você s
 
 ```sh
 sudo apt install pdftk poppler-utils python3-pyqt6
-# opcional — cartazes: python3-pikepdf texlive-extra-utils
+# opcional — cartazes: python3-pikepdf (e texlive-extra-utils, para cortar margens em branco)
 # opcional — OCR:      ocrmypdf tesseract-ocr-por unpaper
 # opcional — remover senha: qpdf
 ```
